@@ -61,3 +61,6 @@
 !/Cards/Spell_Card/.gitkeep
 !/Cards/Token/.gitkeep
 !/Cards/Trap_Card/.gitkeep
+.next/
+tsconfig.tsbuildinfo
+pnpm-lock.yaml
