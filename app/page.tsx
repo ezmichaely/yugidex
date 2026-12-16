@@ -344,10 +344,10 @@ export default function Page() {
             <div>
               <p className="t-label">Card database</p>
               <h2 className="t-h2">Browse cards</h2>
+              <p className="t-small deck-count">
+                {loading && !cards.length ? 'Loading…' : total ? `${total.toLocaleString()} cards` : ''}
+              </p>
             </div>
-            <p className="t-small deck-count">
-              {loading && !cards.length ? 'Loading…' : total ? `${total.toLocaleString()} cards` : ''}
-            </p>
           </div>
           <div className="wrap controls">
             <input
@@ -391,15 +391,17 @@ export default function Page() {
                   <div className="tile__media">
                     {img ? <img src={img} alt="" loading="lazy" /> : null}
                   </div>
-                  <div className="ygo-tile__band" data-kind={cardKind(c.type)}>
-                    <span className="ygo-tile__badge" aria-hidden="true">
-                      {c.level != null ? c.level : (c.attribute?.[0] ?? '?')}
-                    </span>
+                  <div className="ygo-tile__meta">
                     <h3 className="ygo-tile__name">{c.name}</h3>
-                    <p className="ygo-tile__type">{c.type}</p>
-                    {c.atk != null || c.def != null ? (
-                      <p className="ygo-tile__pow">ATK {c.atk ?? '?'} / DEF {c.def ?? '?'}</p>
-                    ) : null}
+                    <p className="ygo-tile__sub">
+                      <span className="ygo-tile__type">
+                        <i className="ygo-dot" data-kind={cardKind(c.type)} aria-hidden="true" />
+                        {c.type}
+                      </span>
+                      {c.atk != null || c.def != null ? (
+                        <span className="ygo-tile__pow">ATK {c.atk ?? '?'} / DEF {c.def ?? '?'}</span>
+                      ) : null}
+                    </p>
                   </div>
                 </article>
               );
