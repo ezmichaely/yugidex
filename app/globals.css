@@ -104,16 +104,17 @@ html[data-radius="soft"] { --r-btn: 3px; }
   margin-bottom: var(--s-5);
 }
 .deck-count { color: var(--ink); opacity: 0.7; font-weight: 500; }
-.controls { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.controls { display: flex; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; }
 .controls input[type="search"],
 .controls select {
   height: var(--btn-h);
   padding: 0 var(--s-4);
-  border: 1px solid var(--line-strong);
+  border: 1px solid color-mix(in oklab, var(--ink) 30%, transparent);
   border-radius: var(--r-btn);
-  background: var(--card);
+  background: #ffffff;
   color: var(--ink);
   font: 500 var(--t-body)/1 var(--font-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
 }
 .controls select {
   appearance: none;
@@ -138,24 +139,65 @@ html[data-radius="soft"] { --r-btn: 3px; }
 .load-more__btn:hover { background: color-mix(in oklab, var(--ygo-red) 86%, #000); }
 .grid-state { display: grid; justify-items: start; gap: var(--s-4); padding-block: var(--s-8); color: var(--muted); }
 
-/* ---------- card tiles */
-.cards-grid { row-gap: var(--s-7); margin-bottom: var(--s-7); }
-.cards-grid .tile { --tile-ratio: 59 / 86; }
+/* ---------- catalog band */
+.catalog {
+  position: relative;
+  margin-top: var(--s-8);
+  padding-block: var(--s-8) var(--s-9);
+  border-top: 1px solid var(--line);
+  background:
+    radial-gradient(1100px 460px at 50% -10%, color-mix(in oklab, var(--ygo-gold) 20%, transparent), transparent 70%),
+    radial-gradient(900px 560px at 100% 100%, color-mix(in oklab, var(--ygo-blue) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in oklab, var(--ygo-navy) 4%, var(--p-surface)), var(--p-surface));
+}
+.catalog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--ink) 14%, transparent) 1px, transparent 0);
+  background-size: 24px 24px;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 78%);
+  mask-image: linear-gradient(to bottom, #000, transparent 78%);
+}
+.catalog > .wrap { position: relative; z-index: 1; }
+.catalog .deck-head { margin-top: 0; }
+
+/* ---------- card tiles (3D) */
+.cards-grid { row-gap: var(--s-7); margin-bottom: var(--s-7); perspective: 1200px; }
+.cards-grid .tile { --tile-ratio: 59 / 86; transform-style: preserve-3d; }
 .cards-grid .tile__media {
+  position: relative;
   border: 1px solid var(--line);
-  transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  box-shadow: 0 16px 34px -24px rgb(0 0 0 / 0.5);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.cards-grid .tile__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 34%, rgb(255 255 255 / 0.26) 50%, transparent 66%);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+  pointer-events: none;
 }
 .cards-grid .tile:hover .tile__media {
-  transform: translateY(-2px);
-  border-color: color-mix(in oklab, var(--ygo-gold) 70%, var(--line));
+  border-color: color-mix(in oklab, var(--ygo-gold) 75%, var(--line));
+  box-shadow: 0 26px 46px -24px rgb(0 0 0 / 0.55), 0 0 0 1px color-mix(in oklab, var(--ygo-gold) 25%, transparent);
 }
-.cards-grid .tile__head h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cards-grid .tile:hover .tile__media::after { opacity: 1; }
+.cards-grid .tile__head h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); }
 .cards-grid .tile__facts { margin-top: calc(-1 * var(--s-2)); }
+@media (prefers-reduced-motion: reduce) {
+  .cards-grid .tile__media { transform: none; }
+}
 
 /* ---------- footer */
 .footer--dark {
   background: var(--ygo-navy);
-  --p-inv-muted: #b9bcc9;
+  --p-inv-muted: #c9ccd8;
 }
 .footer--dark .footer__lede { max-width: 40ch; margin-top: var(--s-4); }
 .footer--dark h4 { color: color-mix(in oklab, #fff 78%, transparent); }

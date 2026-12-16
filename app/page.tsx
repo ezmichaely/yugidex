@@ -140,11 +140,78 @@ export default function Page() {
       gsap.from(fresh, {
         opacity: 0,
         y: 24,
+        z: -40,
+        rotationY: 10,
+        transformOrigin: 'left center',
         duration: 0.4,
         stagger: 0.02,
         ease: 'power2.out',
       });
     }
+  }, [cards]);
+
+  // 3D tilt: each tile leans toward the pointer, its artwork lifted off the surface.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const setters = new Map<
+      HTMLElement,
+      { rx: gsap.QuickToFunc; ry: gsap.QuickToFunc; z: gsap.QuickToFunc }
+    >();
+    const setterFor = (tile: HTMLElement) => {
+      let setter = setters.get(tile);
+      if (!setter) {
+        const options = { duration: 0.4, ease: 'power3.out' };
+        setter = {
+          rx: gsap.quickTo(tile, 'rotationX', options),
+          ry: gsap.quickTo(tile, 'rotationY', options),
+          z: gsap.quickTo(tile, 'z', options),
+        };
+        setters.set(tile, setter);
+      }
+      return setter;
+    };
+
+    const tileFrom = (target: EventTarget | null) => {
+      const tile = (target as Element | null)?.closest?.('.tile');
+      return tile instanceof HTMLElement && grid.contains(tile) ? tile : null;
+    };
+    const flatten = (tile: HTMLElement | null) => {
+      const setter = tile ? setters.get(tile) : undefined;
+      if (setter) {
+        setter.rx(0);
+        setter.ry(0);
+        setter.z(0);
+      }
+    };
+    let hovered: HTMLElement | null = null;
+    const onMove = (event: PointerEvent) => {
+      const tile = tileFrom(event.target);
+      const media = tile?.querySelector<HTMLElement>('.tile__media') ?? null;
+      if (hovered && hovered !== media) flatten(hovered);
+      hovered = media;
+      if (!tile || !media) return;
+      const rect = tile.getBoundingClientRect();
+      const px = (event.clientX - rect.left) / rect.width - 0.5;
+      const py = (event.clientY - rect.top) / rect.height - 0.5;
+      const setter = setterFor(media);
+      setter.rx(-py * 8);
+      setter.ry(px * 12);
+      setter.z(16);
+    };
+    const onLeave = () => {
+      flatten(hovered);
+      hovered = null;
+    };
+    grid.addEventListener('pointermove', onMove);
+    grid.addEventListener('pointerleave', onLeave);
+    return () => {
+      grid.removeEventListener('pointermove', onMove);
+      grid.removeEventListener('pointerleave', onLeave);
+      setters.clear();
+    };
   }, [cards]);
 
   return (
@@ -220,88 +287,90 @@ export default function Page() {
           </div>
         </section>
 
-        <div className="wrap deck-head" id="deck">
-          <div>
-            <p className="t-label">Card database</p>
-            <h2 className="t-h2">Browse cards</h2>
+        <div className="catalog">
+          <div className="wrap deck-head" id="deck">
+            <div>
+              <p className="t-label">Card database</p>
+              <h2 className="t-h2">Browse cards</h2>
+            </div>
+            <p className="t-small deck-count">
+              {loading && !cards.length ? 'Loading…' : total ? `${total.toLocaleString()} cards` : ''}
+            </p>
           </div>
-          <p className="t-small deck-count">
-            {loading && !cards.length ? 'Loading…' : total ? `${total.toLocaleString()} cards` : ''}
-          </p>
-        </div>
-        <div className="wrap controls">
-          <input
-            type="search"
-            placeholder="Search by name..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search cards by name"
-          />
-          <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Filter by card type">
-            {types.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {error ? (
-          <div className="wrap grid-state">
-            <p>{error}</p>
-            <Button variant="outline" onClick={() => setReloadToken((n) => n + 1)}>
-              Retry
-            </Button>
+          <div className="wrap controls">
+            <input
+              type="search"
+              placeholder="Search by name..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search cards by name"
+            />
+            <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Filter by card type">
+              {types.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
           </div>
-        ) : null}
 
-        {!loading && !error && cards.length === 0 ? (
-          <div className="wrap grid-state">
-            <p>No cards match {query ? `“${query}”` : type !== 'All' ? type : 'the current filters'}. Try a different search or type.</p>
-          </div>
-        ) : null}
-
-        <div className="wrap grid cards-grid" ref={gridRef}>
-          {cards.map((c) => {
-            const img = c.card_images?.[0]
-              ? (c.card_images[0].image_url_small || c.card_images[0].image_url)
-              : null;
-            return (
-              <article className="tile span-3" data-id={c.id} key={c.id}>
-                <div className="tile__media">
-                  {img ? <img src={img} alt="" loading="lazy" /> : null}
-                </div>
-                <div className="tile__head">
-                  <h3>{c.name}</h3>
-                </div>
-                <p className="tile__facts">
-                  {[c.type, c.race, c.attribute, c.level != null ? `Lv ${c.level}` : null]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-                {c.atk != null || c.def != null ? (
-                  <p className="tile__facts">
-                    ATK {c.atk ?? '-'} / DEF {c.def ?? '-'}
-                  </p>
-                ) : null}
-              </article>
-            );
-          })}
-        </div>
-
-        <div className="wrap load-more">
-          {hasMore ? (
-            <div className="load-more__inner">
-              <p className="t-small muted">
-                Showing {cards.length.toLocaleString()} of {total.toLocaleString()}
-              </p>
-              <Button className="load-more__btn" onClick={loadMore} disabled={loading}>
-                Load more
+          {error ? (
+            <div className="wrap grid-state">
+              <p>{error}</p>
+              <Button variant="outline" onClick={() => setReloadToken((n) => n + 1)}>
+                Retry
               </Button>
             </div>
-          ) : cards.length > 0 ? (
-            <p className="t-small muted">All {total.toLocaleString()} cards loaded</p>
           ) : null}
+
+          {!loading && !error && cards.length === 0 ? (
+            <div className="wrap grid-state">
+              <p>No cards match {query ? `“${query}”` : type !== 'All' ? type : 'the current filters'}. Try a different search or type.</p>
+            </div>
+          ) : null}
+
+          <div className="wrap grid cards-grid" ref={gridRef}>
+            {cards.map((c) => {
+              const img = c.card_images?.[0]
+                ? (c.card_images[0].image_url_small || c.card_images[0].image_url)
+                : null;
+              return (
+                <article className="tile span-3" data-id={c.id} key={c.id}>
+                  <div className="tile__media">
+                    {img ? <img src={img} alt="" loading="lazy" /> : null}
+                  </div>
+                  <div className="tile__head">
+                    <h3>{c.name}</h3>
+                  </div>
+                  <p className="tile__facts">
+                    {[c.type, c.race, c.attribute, c.level != null ? `Lv ${c.level}` : null]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  {c.atk != null || c.def != null ? (
+                    <p className="tile__facts">
+                      ATK {c.atk ?? '-'} / DEF {c.def ?? '-'}
+                    </p>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="wrap load-more">
+            {hasMore ? (
+              <div className="load-more__inner">
+                <p className="t-small muted">
+                  Showing {cards.length.toLocaleString()} of {total.toLocaleString()}
+                </p>
+                <Button className="load-more__btn" onClick={loadMore} disabled={loading}>
+                  Load more
+                </Button>
+              </div>
+            ) : cards.length > 0 ? (
+              <p className="t-small muted">All {total.toLocaleString()} cards loaded</p>
+            ) : null}
+          </div>
         </div>
       </main>
 
