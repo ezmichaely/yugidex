@@ -330,8 +330,8 @@ export default function Page() {
                     <h3>{c.name}</h3>
                   </div>
                   <div className="ygo-tile__chips">
-                    {c.type ? <span className="ygo-chip">{c.type}</span> : null}
-                    {c.race ? <span className="ygo-chip ygo-chip--ghost">{c.race}</span> : null}
+                    {c.type?.trim() ? <span className="ygo-chip">{c.type}</span> : null}
+                    {c.race?.trim() ? <span className="ygo-chip ygo-chip--ghost">{c.race}</span> : null}
                     {c.level != null ? <span className="ygo-chip ygo-chip--ghost">Lv {c.level}</span> : null}
                   </div>
                   {c.atk != null || c.def != null ? (
