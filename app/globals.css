@@ -229,76 +229,73 @@ html { scroll-behavior: smooth; }
   box-shadow: 0 26px 46px -24px rgb(0 0 0 / 0.55), 0 0 0 1px color-mix(in oklab, var(--ygo-gold) 25%, transparent);
 }
 .cards-grid .tile:hover .tile__media::after { opacity: 1; }
-.ygo-tile { gap: var(--s-2); position: relative; }
+/* the tile is a card: artwork, then a colour band like a real card frame */
+.ygo-tile { gap: 0; position: relative; }
 .ygo-tile:hover { z-index: 5; }
-.cards-grid .ygo-tile .tile__head h3 {
+.ygo-tile .tile__media {
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border-bottom: 0;
+}
+.ygo-tile__band {
+  position: relative;
+  min-height: 122px;
+  padding: calc(var(--s-4) + 4px) var(--s-4) var(--s-4);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  color: #ffffff;
+  background: linear-gradient(135deg, #c97a12, #f0b53d);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.ygo-tile__band[data-kind="spell"] { background: linear-gradient(135deg, #0c6b45, #24a878); }
+.ygo-tile__band[data-kind="trap"] { background: linear-gradient(135deg, #8e1555, #d43a86); }
+.ygo-tile__band[data-kind="fusion"] { background: linear-gradient(135deg, #5b2a80, #9558c4); }
+.ygo-tile__band[data-kind="synchro"] { background: linear-gradient(135deg, #9b9b9b, #e6e6e6); color: #141414; }
+.ygo-tile__band[data-kind="xyz"] { background: linear-gradient(135deg, #101010, #3c3c3c); }
+.ygo-tile__band[data-kind="link"] { background: linear-gradient(135deg, #0a4a63, #117eae); }
+.ygo-tile__band[data-kind="ritual"] { background: linear-gradient(135deg, #1c3f8f, #4671d5); }
+.ygo-tile__badge {
+  position: absolute;
+  top: -16px;
+  right: var(--s-4);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: #101010;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  color: #f0c040;
+  font: 600 13px/1 var(--font-display);
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.6);
+}
+.ygo-tile__band[data-kind="synchro"] .ygo-tile__badge { color: #e6e6e6; }
+.ygo-tile__name {
   font-family: var(--font-display);
   font-size: 19px;
+  line-height: 1.2;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 2.6em;
-  white-space: normal;
+  min-height: 2.4em;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
 }
-.ygo-tile__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ygo-chip {
+.ygo-tile__type {
+  margin-top: var(--s-1);
   font-size: 11px;
-  line-height: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 600;
-  padding: 5px 8px;
-  border-radius: 3px;
-  border: 1px solid color-mix(in oklab, var(--ygo-gold) 55%, var(--line));
-  background: color-mix(in oklab, var(--ygo-gold) 10%, transparent);
-  color: color-mix(in oklab, var(--ink) 82%, transparent);
-}
-.ygo-chip--ghost {
-  border-color: var(--line-strong);
-  background: transparent;
-  font-weight: 500;
-  color: color-mix(in oklab, var(--ink) 60%, transparent);
-}
-.ygo-tile__stats {
-  display: flex;
-  gap: var(--s-4);
-  min-height: 1.2em;
-  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--muted);
+  font-weight: 600;
+  opacity: 0.9;
 }
-.ygo-tile__stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.ygo-tile__unfold {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.35s var(--ease);
-  pointer-events: none;
-}
-.ygo-tile__unfold-inner { overflow: hidden; min-height: 0; }
-.ygo-tile:hover .ygo-tile__unfold { grid-template-rows: 1fr; }
-.ygo-tile__desc {
-  padding: var(--s-3) var(--s-4) calc(var(--s-3) + 2px);
-  background: linear-gradient(to top, rgb(10 10 10 / 0.96) 78%, rgb(10 10 10 / 0.62));
-  border-top: 2px solid var(--ygo-gold);
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
-  color: #f2f2f2;
-  font-size: 12.5px;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 5;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.ygo-tile__pow {
+  margin-top: var(--s-2);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.95;
 }
 @media (prefers-reduced-motion: reduce) {
   .cards-grid .tile__media { transform: none; }
-  .ygo-tile__unfold { transition: none; }
 }
 
 /* ---------- footer */

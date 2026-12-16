@@ -7,6 +7,19 @@ import { Button } from '@/components/ui/button';
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
 
+// Yu-Gi-Oh card frame family, used for the colour band under each card.
+function cardKind(type?: string): string {
+  if (!type) return 'monster';
+  if (type.includes('Spell')) return 'spell';
+  if (type.includes('Trap')) return 'trap';
+  if (type.includes('Fusion')) return 'fusion';
+  if (type.includes('Synchro')) return 'synchro';
+  if (type.includes('Xyz')) return 'xyz';
+  if (type.includes('Link')) return 'link';
+  if (type.includes('Ritual')) return 'ritual';
+  return 'monster';
+}
+
 interface CardImage {
   image_url?: string;
   image_url_small?: string;
@@ -21,7 +34,6 @@ interface Card {
   level?: number;
   atk?: number;
   def?: number;
-  desc?: string;
   card_images?: CardImage[];
 }
 
@@ -378,28 +390,17 @@ export default function Page() {
                 <article className="tile span-3 ygo-tile" data-id={c.id} key={c.id}>
                   <div className="tile__media">
                     {img ? <img src={img} alt="" loading="lazy" /> : null}
-                    {c.desc ? (
-                      <div className="ygo-tile__unfold">
-                        <div className="ygo-tile__unfold-inner">
-                          <p className="ygo-tile__desc">{c.desc}</p>
-                        </div>
-                      </div>
+                  </div>
+                  <div className="ygo-tile__band" data-kind={cardKind(c.type)}>
+                    <span className="ygo-tile__badge" aria-hidden="true">
+                      {c.level != null ? c.level : (c.attribute?.[0] ?? '?')}
+                    </span>
+                    <h3 className="ygo-tile__name">{c.name}</h3>
+                    <p className="ygo-tile__type">{c.type}</p>
+                    {c.atk != null || c.def != null ? (
+                      <p className="ygo-tile__pow">ATK {c.atk ?? '?'} / DEF {c.def ?? '?'}</p>
                     ) : null}
                   </div>
-                  <div className="tile__head">
-                    <h3>{c.name}</h3>
-                  </div>
-                  <div className="ygo-tile__chips">
-                    {c.type?.trim() ? <span className="ygo-chip">{c.type}</span> : null}
-                    {c.race?.trim() ? <span className="ygo-chip ygo-chip--ghost">{c.race}</span> : null}
-                    {c.level != null ? <span className="ygo-chip ygo-chip--ghost">Lv {c.level}</span> : null}
-                  </div>
-                  {c.atk != null || c.def != null ? (
-                    <p className="ygo-tile__stats">
-                      <span>ATK <b>{c.atk ?? '?'}</b></span>
-                      <span>DEF <b>{c.def ?? '?'}</b></span>
-                    </p>
-                  ) : null}
                 </article>
               );
             })}
