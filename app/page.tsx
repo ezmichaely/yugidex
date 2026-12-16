@@ -42,6 +42,7 @@ export default function Page() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [types, setTypes] = useState<string[]>(['All']);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const seenRef = useRef<Set<string>>(new Set());
@@ -103,6 +104,7 @@ export default function Page() {
         setTotal(json.total);
         setHasMore(json.hasMore);
         mergeTypes(json.data);
+        setLoadedOnce(true);
       } catch (err) {
         if (!cancelled && (err as Error)?.name !== 'AbortError') {
           setError('Could not load cards. Check the server and retry.');
@@ -310,7 +312,7 @@ export default function Page() {
             </div>
           ) : null}
 
-          {!loading && !error && cards.length === 0 ? (
+          {loadedOnce && !loading && !error && cards.length === 0 ? (
             <div className="wrap grid-state">
               <p>No cards match {query ? `“${query}”` : type !== 'All' ? type : 'the current filters'}. Try a different search or type.</p>
             </div>
