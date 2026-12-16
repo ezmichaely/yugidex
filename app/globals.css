@@ -71,7 +71,7 @@ html { scroll-behavior: smooth; }
 }
 .hero--ygo h1 { max-width: 12ch; }
 .hero-logo {
-  height: clamp(48px, 6vw, 72px);
+  height: clamp(56px, 6.5vw, 84px);
   width: auto;
   filter: drop-shadow(0 2px 10px rgb(0 0 0 / 0.65));
 }
@@ -102,7 +102,7 @@ html { scroll-behavior: smooth; }
   margin-bottom: var(--s-5);
 }
 .deck-count { color: var(--ink); opacity: 0.7; font-weight: 500; }
-.controls { display: flex; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; }
+.controls { display: flex; gap: 12px; margin-bottom: 44px; flex-wrap: wrap; }
 .controls input[type="search"],
 .controls select {
   height: var(--btn-h);
@@ -186,7 +186,8 @@ html { scroll-behavior: smooth; }
   box-shadow: 0 26px 46px -24px rgb(0 0 0 / 0.55), 0 0 0 1px color-mix(in oklab, var(--ygo-gold) 25%, transparent);
 }
 .cards-grid .tile:hover .tile__media::after { opacity: 1; }
-.ygo-tile { gap: var(--s-2); }
+.ygo-tile { gap: var(--s-2); position: relative; }
+.ygo-tile:hover { z-index: 5; }
 .cards-grid .ygo-tile .tile__head h3 {
   font-family: var(--font-display);
   font-size: 19px;
@@ -226,8 +227,35 @@ html { scroll-behavior: smooth; }
   color: var(--muted);
 }
 .ygo-tile__stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ygo-tile__unfold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s var(--ease);
+  pointer-events: none;
+}
+.ygo-tile__unfold-inner { overflow: hidden; min-height: 0; }
+.ygo-tile:hover .ygo-tile__unfold { grid-template-rows: 1fr; }
+.ygo-tile__desc {
+  padding: var(--s-3) var(--s-4) calc(var(--s-3) + 2px);
+  background: linear-gradient(to top, rgb(10 10 10 / 0.96) 78%, rgb(10 10 10 / 0.62));
+  border-top: 2px solid var(--ygo-gold);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  color: #f2f2f2;
+  font-size: 12.5px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 @media (prefers-reduced-motion: reduce) {
   .cards-grid .tile__media { transform: none; }
+  .ygo-tile__unfold { transition: none; }
 }
 
 /* ---------- footer */

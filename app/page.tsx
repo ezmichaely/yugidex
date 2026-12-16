@@ -21,6 +21,7 @@ interface Card {
   level?: number;
   atk?: number;
   def?: number;
+  desc?: string;
   card_images?: CardImage[];
 }
 
@@ -160,16 +161,18 @@ export default function Page() {
 
     const setters = new Map<
       HTMLElement,
-      { rx: gsap.QuickToFunc; ry: gsap.QuickToFunc; z: gsap.QuickToFunc }
+      { rx: gsap.QuickToFunc; ry: gsap.QuickToFunc; z: gsap.QuickToFunc; y: gsap.QuickToFunc; scale: gsap.QuickToFunc }
     >();
     const setterFor = (tile: HTMLElement) => {
       let setter = setters.get(tile);
       if (!setter) {
-        const options = { duration: 0.4, ease: 'power3.out' };
+        const options = { duration: 0.45, ease: 'power3.out' };
         setter = {
           rx: gsap.quickTo(tile, 'rotationX', options),
           ry: gsap.quickTo(tile, 'rotationY', options),
           z: gsap.quickTo(tile, 'z', options),
+          y: gsap.quickTo(tile, 'y', options),
+          scale: gsap.quickTo(tile, 'scale', options),
         };
         setters.set(tile, setter);
       }
@@ -186,6 +189,8 @@ export default function Page() {
         setter.rx(0);
         setter.ry(0);
         setter.z(0);
+        setter.y(0);
+        setter.scale(1);
       }
     };
     let hovered: HTMLElement | null = null;
@@ -199,9 +204,11 @@ export default function Page() {
       const px = (event.clientX - rect.left) / rect.width - 0.5;
       const py = (event.clientY - rect.top) / rect.height - 0.5;
       const setter = setterFor(media);
-      setter.rx(-py * 4);
-      setter.ry(px * 6);
-      setter.z(8);
+      setter.rx(-py * 5);
+      setter.ry(px * 8);
+      setter.z(12);
+      setter.y(-8);
+      setter.scale(1.03);
     };
     const onLeave = () => {
       flatten(hovered);
@@ -327,6 +334,13 @@ export default function Page() {
                 <article className="tile span-3 ygo-tile" data-id={c.id} key={c.id}>
                   <div className="tile__media">
                     {img ? <img src={img} alt="" loading="lazy" /> : null}
+                    {c.desc ? (
+                      <div className="ygo-tile__unfold">
+                        <div className="ygo-tile__unfold-inner">
+                          <p className="ygo-tile__desc">{c.desc}</p>
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
                   <div className="tile__head">
                     <h3>{c.name}</h3>
