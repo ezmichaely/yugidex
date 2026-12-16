@@ -63,4 +63,3 @@
 !/Cards/Trap_Card/.gitkeep
 .next/
 tsconfig.tsbuildinfo
-pnpm-lock.yaml
