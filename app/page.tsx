@@ -197,9 +197,9 @@ export default function Page() {
       const px = (event.clientX - rect.left) / rect.width - 0.5;
       const py = (event.clientY - rect.top) / rect.height - 0.5;
       const setter = setterFor(media);
-      setter.rx(-py * 8);
-      setter.ry(px * 12);
-      setter.z(16);
+      setter.rx(-py * 4);
+      setter.ry(px * 6);
+      setter.z(8);
     };
     const onLeave = () => {
       flatten(hovered);
@@ -219,8 +219,8 @@ export default function Page() {
       <header className="nav" suppressHydrationWarning>
         <div className="wrap nav__bar">
           <a className="nav__logo" href="#top" aria-label="Yu-Gi-Oh! Card Browser home">
-            <span className="mark mark--initial" aria-hidden="true">Y</span>
-            Yu-Gi-Oh!<span className="nav__logo-long"> Card Browser</span>
+            <img className="nav__logo-img" src="/logo-yugioh.png" alt="" />
+            <span className="nav__logo-long">Card Browser</span>
           </a>
           <nav className="nav__links" aria-label="Primary">
             <div className="nav__item"><a className="nav__link" href="#deck">Cards</a></div>
@@ -242,7 +242,8 @@ export default function Page() {
           <div className="wrap">
             <div className="hero-text grid hero-split">
               <div className="hero-copy span-6">
-                <p className="hero-notice">Yu-Gi-Oh! Trading Card Game · Card database</p>
+                <img className="hero-logo" src="/logo-yugioh.png" alt="Yu-Gi-Oh! Trading Card Game" />
+                <p className="hero-notice">Card database</p>
                 <h1 id="hero-h">Every card, one search away.</h1>
                 <p className="t-lead">
                   Search, filter and page through the full Yu-Gi-Oh! card database. Type, race,
@@ -260,20 +261,6 @@ export default function Page() {
                     Download dataset
                   </a>
                 </div>
-                <dl className="hero-facts">
-                  <div>
-                    <dt>Cards</dt>
-                    <dd>12,757</dd>
-                  </div>
-                  <div>
-                    <dt>Types</dt>
-                    <dd>28</dd>
-                  </div>
-                  <div>
-                    <dt>Sets</dt>
-                    <dd>947</dd>
-                  </div>
-                </dl>
               </div>
               <div className="hero-visual span-6 start-7 hero-cards">
                 <img
@@ -335,21 +322,22 @@ export default function Page() {
                 ? (c.card_images[0].image_url_small || c.card_images[0].image_url)
                 : null;
               return (
-                <article className="tile span-3" data-id={c.id} key={c.id}>
+                <article className="tile span-3 ygo-tile" data-id={c.id} key={c.id}>
                   <div className="tile__media">
                     {img ? <img src={img} alt="" loading="lazy" /> : null}
                   </div>
                   <div className="tile__head">
                     <h3>{c.name}</h3>
                   </div>
-                  <p className="tile__facts">
-                    {[c.type, c.race, c.attribute, c.level != null ? `Lv ${c.level}` : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
+                  <div className="ygo-tile__chips">
+                    {c.type ? <span className="ygo-chip">{c.type}</span> : null}
+                    {c.race ? <span className="ygo-chip ygo-chip--ghost">{c.race}</span> : null}
+                    {c.level != null ? <span className="ygo-chip ygo-chip--ghost">Lv {c.level}</span> : null}
+                  </div>
                   {c.atk != null || c.def != null ? (
-                    <p className="tile__facts">
-                      ATK {c.atk ?? '-'} / DEF {c.def ?? '-'}
+                    <p className="ygo-tile__stats">
+                      <span>ATK <b>{c.atk ?? '?'}</b></span>
+                      <span>DEF <b>{c.def ?? '?'}</b></span>
                     </p>
                   ) : null}
                 </article>
