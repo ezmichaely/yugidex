@@ -1,0 +1,21 @@
+# Groups GitHub-generated release notes (used by release-please, changelog-type "github").
+# Labels are set from the PR title by .github/workflows/pr-title.yml.
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+      - "autorelease: pending"
+      - "autorelease: tagged"
+  categories:
+    - title: "⚠️ Breaking changes"
+      labels: [breaking]
+    - title: Security
+      labels: [security]
+    - title: Features
+      labels: [enhancement]
+    - title: Fixes
+      labels: [bug]
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Other changes
+      labels: ["*"]

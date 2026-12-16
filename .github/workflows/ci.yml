@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build · smoke (node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Smoke test the built app
+        run: |
+          set -euo pipefail
+          npm start -- --port 3000 &
+          server=$!
+          trap 'kill $server 2>/dev/null || true' EXIT
+          ready=""
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/ -o /tmp/page.html; then ready=1; break; fi
+            sleep 1
+          done
+          if [ -z "$ready" ]; then
+            echo "The app did not answer on port 3000" >&2
+            exit 1
+          fi
+          grep -q "Yu-Gi-Oh" /tmp/page.html
+          curl -fsS "http://127.0.0.1:3000/api/cards?limit=2&offset=0" -o /tmp/cards.json
+          node -e '
+            const json = require("/tmp/cards.json");
+            if (!Array.isArray(json.data) || json.data.length !== 2) throw new Error("expected 2 cards");
+            if (typeof json.total !== "number" || json.total < 1) throw new Error("missing total");
+            console.log(`api ok: ${json.total} cards total`);
+          '
+          curl -fsS "http://127.0.0.1:3000/api/download" -o /tmp/download.json
+          curl -fsS "http://127.0.0.1:3000/api/download?file=script" -o /tmp/download.js
+          node -e '
+            const fs = require("fs");
+            const data = fs.statSync("/tmp/download.json").size;
+            const script = fs.statSync("/tmp/download.js").size;
+            if (data < 1000 || script < 100) throw new Error("download route returned too little data");
+            console.log(`download ok: ${data} bytes of data, ${script} bytes of script`);
+          '
