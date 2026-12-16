@@ -46,6 +46,7 @@ export default function Page() {
   const [loadedOnce, setLoadedOnce] = useState(false);
   const [types, setTypes] = useState<string[]>(['All']);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const heroRef = useRef<HTMLDivElement | null>(null);
   const seenRef = useRef<Set<string>>(new Set());
   const typesRef = useRef<Set<string>>(new Set());
   const requestRef = useRef(0);
@@ -223,6 +224,45 @@ export default function Page() {
     };
   }, [cards]);
 
+  // Hero card: pointer-driven 3D tilt, holographic sheen and an idle float.
+  useEffect(() => {
+    const stage = heroRef.current;
+    if (!stage) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const card = stage.querySelector<HTMLElement>('.hero-card3d');
+    const img = stage.querySelector<HTMLElement>('.hero-cards__front');
+    if (!card || !img) return;
+
+    const options = { duration: 0.6, ease: 'power3.out' };
+    const rx = gsap.quickTo(img, 'rotationX', options);
+    const ry = gsap.quickTo(img, 'rotationY', options);
+    const float = gsap.to(card, { y: -10, duration: 3.2, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+
+    const onMove = (event: PointerEvent) => {
+      const rect = stage.getBoundingClientRect();
+      const px = (event.clientX - rect.left) / rect.width - 0.5;
+      const py = (event.clientY - rect.top) / rect.height - 0.5;
+      rx(-py * 14);
+      ry(px * 18);
+      card.style.setProperty('--mx', `${(px + 0.5) * 100}%`);
+      card.style.setProperty('--my', `${(py + 0.5) * 100}%`);
+      card.style.setProperty('--hx', `${(px + 0.5) * 100}%`);
+      card.style.setProperty('--hy', `${(py + 0.5) * 100}%`);
+    };
+    const onLeave = () => {
+      rx(0);
+      ry(0);
+    };
+    stage.addEventListener('pointermove', onMove);
+    stage.addEventListener('pointerleave', onLeave);
+    return () => {
+      stage.removeEventListener('pointermove', onMove);
+      stage.removeEventListener('pointerleave', onLeave);
+      float.kill();
+      gsap.set(card, { clearProps: 'transform' });
+    };
+  }, []);
+
   return (
     <>
       <header className="nav" suppressHydrationWarning>
@@ -271,13 +311,17 @@ export default function Page() {
                   </a>
                 </div>
               </div>
-              <div className="hero-visual span-6 start-7 hero-cards">
-                <img
-                  className="hero-cards__front"
-                  src="https://images.ygoprodeck.com/images/cards/89631139.jpg"
-                  alt="Blue-Eyes White Dragon card"
-                  fetchPriority="high"
-                />
+              <div className="hero-visual span-6 start-7 hero-cards" ref={heroRef}>
+                <div className="hero-card3d">
+                  <img
+                    className="hero-cards__front"
+                    src="https://images.ygoprodeck.com/images/cards/89631139.jpg"
+                    alt="Blue-Eyes White Dragon card"
+                    fetchPriority="high"
+                  />
+                  <div className="hero-card3d__holo" aria-hidden="true" />
+                  <div className="hero-card3d__shine" aria-hidden="true" />
+                </div>
               </div>
             </div>
           </div>
