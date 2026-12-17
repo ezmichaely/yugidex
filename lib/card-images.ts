@@ -1,13 +1,17 @@
 // Server only. YGOPRODeck asks for images to be pulled once and stored locally (no hotlinking),
 // and limits clients to 20 requests a second, so every image goes through this disk cache.
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { loadCards } from '@/lib/card-query';
 
 export type ImageSize = 'full' | 'small' | 'cropped';
 
 const FOLDERS: Record<ImageSize, string> = { full: 'cards', small: 'cards_small', cropped: 'cards_cropped' };
-const CACHE = path.join(process.cwd(), '.image-cache');
+// Serverless hosts only allow writing to the temp directory.
+const CACHE = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'image-cache')
+  : path.join(process.cwd(), '.image-cache');
 const GAP_MS = 70; // about 14 requests a second
 
 let ids: { data: unknown; set: Set<number> } | null = null;
@@ -32,9 +36,14 @@ async function download(id: number, size: ImageSize, file: string): Promise<Buff
   });
   if (!res.ok) throw new Error(`Image ${id} failed: ${res.status}`);
   const bytes = Buffer.from(await res.arrayBuffer());
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(`${file}.part`, bytes);
-  await fs.rename(`${file}.part`, file);
+  // Best effort: a host with a read-only disk still gets the image, just without the cache.
+  try {
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(`${file}.part`, bytes);
+    await fs.rename(`${file}.part`, file);
+  } catch (error) {
+    console.warn('Image cache write failed', error);
+  }
   return bytes;
 }
 
