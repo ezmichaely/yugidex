@@ -64,3 +64,5 @@
 .next/
 tsconfig.tsbuildinfo
 pnpm-lock.yaml
+.opencode/
+.image-cache/
