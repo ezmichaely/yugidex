@@ -1,6 +1,5 @@
-<!-- The PR title becomes the release-notes line. Write it for users as a Conventional Commit:
-     feat|fix|docs|chore|ci|test|refactor(scope)!: what changed for the user.
-     Use (security) as the scope for security fixes and ! for breaking changes. No internal task codes. -->
+<!-- The PR title becomes the commit on main. Write it as a Conventional Commit:
+     feat|fix|docs|chore|ci|test|refactor(scope)!: what changed for the user. No internal task codes. -->
 
 ## What changed
 
