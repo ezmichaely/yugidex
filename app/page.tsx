@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { BackToTop } from '@/components/back-to-top';
+import { CardItem, type View, VIEWS, ViewToggle } from '@/components/card-views';
 import { CardModal } from '@/components/card-modal';
 import { Hero } from '@/components/hero';
 import { type Facets, type Filters, NO_FILTERS, Toolbar } from '@/components/toolbar';
-import { type Card, cardLook, imageSrc } from '@/lib/card';
+import type { Card } from '@/lib/card';
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -32,6 +33,7 @@ export default function Page() {
   const [reloadToken, setReloadToken] = useState(0);
   const [loadedOnce, setLoadedOnce] = useState(false);
   const [selected, setSelected] = useState<Card | null>(null);
+  const [view, setView] = useState<View>('cards');
   const gridRef = useRef<HTMLDivElement | null>(null);
   const seenRef = useRef<Set<string>>(new Set());
   const requestRef = useRef(0);
@@ -46,6 +48,16 @@ export default function Page() {
     const timer = setTimeout(() => setQuery(params.toString()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [search, filters]);
+
+  // The chosen layout is remembered; read after mount so server and client markup match.
+  useEffect(() => {
+    const saved = localStorage.getItem('card-view') as View | null;
+    if (saved && VIEWS.includes(saved)) setView(saved);
+  }, []);
+  const changeView = (next: View) => {
+    setView(next);
+    localStorage.setItem('card-view', next);
+  };
 
   useEffect(() => {
     fetch('/api/filters')
@@ -176,7 +188,7 @@ export default function Page() {
     let hovered: HTMLElement | null = null;
     const onMove = (event: PointerEvent) => {
       const tile = tileFrom(event.target);
-      const media = tile?.querySelector<HTMLElement>('.ygo-card') ?? null;
+      const media = tile?.querySelector<HTMLElement>('.tilt') ?? null;
       if (hovered && hovered !== media) flatten(hovered);
       hovered = media;
       if (!tile || !media) return;
@@ -238,6 +250,7 @@ export default function Page() {
                 {loading && !cards.length ? 'Loading…' : total ? `${total.toLocaleString()} cards` : ''}
               </p>
             </div>
+            <ViewToggle view={view} onChange={changeView} />
           </div>
           <Toolbar
             search={search}
@@ -264,44 +277,10 @@ export default function Page() {
             </div>
           ) : null}
 
-          <div className="wrap grid cards-grid" ref={gridRef}>
-            {cards.map((c) => {
-              const art = imageSrc(c, 'cropped');
-              const { frame, pendulum, glyph } = cardLook(c);
-              return (
-                <article className="tile span-3 ygo-tile" data-id={c.id} key={c.id}>
-                  <div className="ygo-card" data-frame={frame} data-pendulum={pendulum} onClick={() => setSelected(c)}>
-                    <div className="ygo-card__art">
-                      {art ? <img src={art} alt="" loading="lazy" /> : null}
-                    </div>
-                    <div className="ygo-card__band">
-                      <span className="ygo-badge ygo-card__badge" title={c.attribute ?? c.type} aria-hidden="true">
-                        {glyph}
-                      </span>
-                      <div className="ygo-card__text">
-                        <h3 className="ygo-card__name" title={c.name}>{c.name}</h3>
-                        <p className="ygo-card__type">{(c.atk != null ? [c.race, c.type] : [c.type]).filter(Boolean).join(' · ')}</p>
-                      </div>
-                      <div className="ygo-card__foot">
-                        <span className="ygo-card__stat">
-                          {c.atk != null || c.def != null
-                            ? `${c.atk ?? '?'}${frame === 'link' ? ' ATK' : ` / ${c.def ?? '?'}`}`
-                            : c.race}
-                        </span>
-                        <button
-                          type="button"
-                          className="ygo-card__more"
-                          aria-haspopup="dialog"
-                          aria-label={`Learn more about ${c.name}`}
-                        >
-                          Learn More
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+          <div className="wrap grid cards-grid" data-view={view} ref={gridRef}>
+            {cards.map((c) => (
+              <CardItem key={c.id} card={c} view={view} onOpen={() => setSelected(c)} />
+            ))}
           </div>
 
           <div className="wrap load-more">
