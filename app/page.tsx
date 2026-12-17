@@ -2,27 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { Button } from '@/components/ui/button';
+import { BackToTop } from '@/components/back-to-top';
+import { CardItem, type View, VIEWS, ViewToggle } from '@/components/card-views';
+import { CardModal } from '@/components/card-modal';
+import { Hero } from '@/components/hero';
+import { type Facets, type Filters, NO_FILTERS, Toolbar } from '@/components/toolbar';
+import type { Card } from '@/lib/card';
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
-
-interface CardImage {
-  image_url?: string;
-  image_url_small?: string;
-}
-
-interface Card {
-  id: number;
-  name: string;
-  type?: string;
-  race?: string;
-  attribute?: string;
-  level?: number;
-  atk?: number;
-  def?: number;
-  card_images?: CardImage[];
-}
 
 interface CardsResponse {
   data: Card[];
@@ -35,37 +23,48 @@ interface CardsResponse {
 export default function Page() {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const [type, setType] = useState('All');
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [facets, setFacets] = useState<Facets | null>(null);
   const [cards, setCards] = useState<Card[]>([]);
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
-  const [types, setTypes] = useState<string[]>(['All']);
+  const [loadedOnce, setLoadedOnce] = useState(false);
+  const [selected, setSelected] = useState<Card | null>(null);
+  const [view, setView] = useState<View>('cards');
   const gridRef = useRef<HTMLDivElement | null>(null);
   const seenRef = useRef<Set<string>>(new Set());
-  const typesRef = useRef<Set<string>>(new Set());
   const requestRef = useRef(0);
 
-  // Debounce the search box so typing does not fire a request per keystroke.
+  // One query string drives the grid and the downloads; debounced so typing does not fire a request per keystroke.
   useEffect(() => {
-    const timer = setTimeout(() => setQuery(search.trim()), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  // The type list only grows: options never disappear mid-session.
-  const mergeTypes = useCallback((items: Card[]) => {
-    const set = typesRef.current;
-    let changed = false;
-    for (const item of items) {
-      if (item.type && !set.has(item.type)) {
-        set.add(item.type);
-        changed = true;
-      }
+    const params = new URLSearchParams();
+    if (search.trim()) params.set('search', search.trim());
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) params.set(key, value);
     }
-    if (changed) setTypes(['All', ...Array.from(set).sort()]);
+    const timer = setTimeout(() => setQuery(params.toString()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [search, filters]);
+
+  // The chosen layout is remembered; read after mount so server and client markup match.
+  useEffect(() => {
+    const saved = localStorage.getItem('card-view') as View | null;
+    if (saved && VIEWS.includes(saved)) setView(saved);
   }, []);
+  const changeView = (next: View) => {
+    setView(next);
+    localStorage.setItem('card-view', next);
+  };
+
+  useEffect(() => {
+    fetch('/api/filters')
+      .then((res) => (res.ok ? res.json() : null))
+      .then(setFacets)
+      .catch(() => setFacets(null));
+  }, [reloadToken]);
 
   const fetchCards = useCallback(
     async (offset: number, signal?: AbortSignal): Promise<CardsResponse> => {
@@ -73,11 +72,9 @@ export default function Page() {
       setLoading(true);
       setError(null);
       try {
-        const params = new URLSearchParams();
+        const params = new URLSearchParams(query);
         params.set('limit', String(PAGE_SIZE));
         params.set('offset', String(offset));
-        if (query) params.set('search', query);
-        if (type !== 'All') params.set('type', type);
         const res = await fetch(`/api/cards?${params.toString()}`, { signal });
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
         return (await res.json()) as CardsResponse;
@@ -85,10 +82,10 @@ export default function Page() {
         if (requestRef.current === requestId) setLoading(false);
       }
     },
-    [query, type]
+    [query]
   );
 
-  // Reload the first page whenever the debounced search, the type or a retry changes.
+  // Reload the first page whenever the debounced query or a retry changes.
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
@@ -102,7 +99,7 @@ export default function Page() {
         setCards(json.data);
         setTotal(json.total);
         setHasMore(json.hasMore);
-        mergeTypes(json.data);
+        setLoadedOnce(true);
       } catch (err) {
         if (!cancelled && (err as Error)?.name !== 'AbortError') {
           setError('Could not load cards. Check the server and retry.');
@@ -114,7 +111,7 @@ export default function Page() {
       cancelled = true;
       controller.abort();
     };
-  }, [fetchCards, mergeTypes, reloadToken]);
+  }, [fetchCards, reloadToken]);
 
   const loadMore = async () => {
     if (loading) return;
@@ -123,7 +120,6 @@ export default function Page() {
       setCards((prev) => [...prev, ...json.data]);
       setTotal(json.total);
       setHasMore(json.hasMore);
-      mergeTypes(json.data);
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') setError('Could not load more cards.');
     }
@@ -140,6 +136,11 @@ export default function Page() {
       gsap.from(fresh, {
         opacity: 0,
         y: 24,
+        z: -40,
+        rotationY: 10,
+        transformOrigin: 'left center',
+        transformPerspective: 900,
+        clearProps: 'transform',
         duration: 0.4,
         stagger: 0.02,
         ease: 'power2.out',
@@ -147,13 +148,80 @@ export default function Page() {
     }
   }, [cards]);
 
+  // 3D tilt: each tile leans toward the pointer, its artwork lifted off the surface.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const setters = new Map<
+      HTMLElement,
+      { rx: gsap.QuickToFunc; ry: gsap.QuickToFunc; y: gsap.QuickToFunc }
+    >();
+    const setterFor = (tile: HTMLElement) => {
+      let setter = setters.get(tile);
+      if (!setter) {
+        gsap.set(tile, { transformPerspective: 900 });
+        const options = { duration: 0.45, ease: 'power3.out' };
+        setter = {
+          rx: gsap.quickTo(tile, 'rotationX', options),
+          ry: gsap.quickTo(tile, 'rotationY', options),
+          y: gsap.quickTo(tile, 'y', options),
+        };
+        setters.set(tile, setter);
+      }
+      return setter;
+    };
+
+    const tileFrom = (target: EventTarget | null) => {
+      const tile = (target as Element | null)?.closest?.('.tile');
+      return tile instanceof HTMLElement && grid.contains(tile) ? tile : null;
+    };
+    const flatten = (tile: HTMLElement | null) => {
+      const setter = tile ? setters.get(tile) : undefined;
+      if (setter) {
+        setter.rx(0);
+        setter.ry(0);
+        setter.y(0);
+      }
+    };
+    let hovered: HTMLElement | null = null;
+    const onMove = (event: PointerEvent) => {
+      const tile = tileFrom(event.target);
+      const media = tile?.querySelector<HTMLElement>('.tilt') ?? null;
+      if (hovered && hovered !== media) flatten(hovered);
+      hovered = media;
+      if (!tile || !media) return;
+      const rect = tile.getBoundingClientRect();
+      const px = (event.clientX - rect.left) / rect.width - 0.5;
+      const py = (event.clientY - rect.top) / rect.height - 0.5;
+      const setter = setterFor(media);
+      setter.rx(-py * 18);
+      setter.ry(px * 24);
+      setter.y(-6);
+    };
+    const onLeave = () => {
+      flatten(hovered);
+      hovered = null;
+    };
+    grid.addEventListener('pointermove', onMove);
+    grid.addEventListener('pointerleave', onLeave);
+    grid.addEventListener('click', onLeave);
+    return () => {
+      grid.removeEventListener('pointermove', onMove);
+      grid.removeEventListener('pointerleave', onLeave);
+      grid.removeEventListener('click', onLeave);
+      setters.clear();
+    };
+  }, [cards]);
+
   return (
     <>
       <header className="nav" suppressHydrationWarning>
         <div className="wrap nav__bar">
           <a className="nav__logo" href="#top" aria-label="Yu-Gi-Oh! Card Browser home">
-            <span className="mark mark--initial" aria-hidden="true">Y</span>
-            Yu-Gi-Oh!<span className="nav__logo-long"> Card Browser</span>
+            <img className="nav__logo-img" src="/logo-yugioh.png" alt="" />
+            <span className="nav__logo-long">Card Browser</span>
           </a>
           <nav className="nav__links" aria-label="Primary">
             <div className="nav__item"><a className="nav__link" href="#deck">Cards</a></div>
@@ -171,147 +239,77 @@ export default function Page() {
       </header>
 
       <main id="top">
-        <section className="hero hero--split hero--ygo ground-inverse" data-enter aria-labelledby="hero-h" suppressHydrationWarning>
-          <div className="wrap">
-            <div className="hero-text grid hero-split">
-              <div className="hero-copy span-6">
-                <p className="hero-notice">Yu-Gi-Oh! Trading Card Game · Card database</p>
-                <h1 id="hero-h">Every card, one search away.</h1>
-                <p className="t-lead">
-                  Search, filter and page through the full Yu-Gi-Oh! card database. Type, race,
-                  attribute, level and ATK/DEF for every card.
-                </p>
-                <div className="btn-row">
-                  <a className="btn btn--primary" href="#deck">
-                    Browse cards
-                    <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
-                      <path className="m-arrow__stem" d="M1 6h8" />
-                      <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
-                    </svg>
-                  </a>
-                  <a className="btn btn--secondary" href="/api/download" id="download" download>
-                    Download dataset
-                  </a>
-                </div>
-                <dl className="hero-facts">
-                  <div>
-                    <dt>Cards</dt>
-                    <dd>12,757</dd>
-                  </div>
-                  <div>
-                    <dt>Types</dt>
-                    <dd>28</dd>
-                  </div>
-                  <div>
-                    <dt>Sets</dt>
-                    <dd>947</dd>
-                  </div>
-                </dl>
-              </div>
-              <div className="hero-visual span-6 start-7 hero-cards">
-                <img
-                  className="hero-cards__front"
-                  src="https://images.ygoprodeck.com/images/cards/89631139.jpg"
-                  alt="Blue-Eyes White Dragon card"
-                  fetchPriority="high"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
+        <Hero total={facets?.total ?? 0} archetypes={facets?.archetype.length ?? 0} />
 
-        <div className="wrap deck-head" id="deck">
-          <div>
-            <p className="t-label">Card database</p>
-            <h2 className="t-h2">Browse cards</h2>
-          </div>
-          <p className="t-small deck-count">
-            {loading && !cards.length ? 'Loading…' : total ? `${total.toLocaleString()} cards` : ''}
-          </p>
-        </div>
-        <div className="wrap controls">
-          <input
-            type="search"
-            placeholder="Search by name..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search cards by name"
-          />
-          <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Filter by card type">
-            {types.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {error ? (
-          <div className="wrap grid-state">
-            <p>{error}</p>
-            <Button variant="outline" onClick={() => setReloadToken((n) => n + 1)}>
-              Retry
-            </Button>
-          </div>
-        ) : null}
-
-        {!loading && !error && cards.length === 0 ? (
-          <div className="wrap grid-state">
-            <p>No cards match {query ? `“${query}”` : type !== 'All' ? type : 'the current filters'}. Try a different search or type.</p>
-          </div>
-        ) : null}
-
-        <div className="wrap grid cards-grid" ref={gridRef}>
-          {cards.map((c) => {
-            const img = c.card_images?.[0]
-              ? (c.card_images[0].image_url_small || c.card_images[0].image_url)
-              : null;
-            return (
-              <article className="tile span-3" data-id={c.id} key={c.id}>
-                <div className="tile__media">
-                  {img ? <img src={img} alt="" loading="lazy" /> : null}
-                </div>
-                <div className="tile__head">
-                  <h3>{c.name}</h3>
-                </div>
-                <p className="tile__facts">
-                  {[c.type, c.race, c.attribute, c.level != null ? `Lv ${c.level}` : null]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-                {c.atk != null || c.def != null ? (
-                  <p className="tile__facts">
-                    ATK {c.atk ?? '-'} / DEF {c.def ?? '-'}
-                  </p>
-                ) : null}
-              </article>
-            );
-          })}
-        </div>
-
-        <div className="wrap load-more">
-          {hasMore ? (
-            <div className="load-more__inner">
-              <p className="t-small muted">
-                Showing {cards.length.toLocaleString()} of {total.toLocaleString()}
+        <div className="catalog">
+          <div className="wrap deck-head" id="deck">
+            <div>
+              <p className="t-label">Card database</p>
+              <h2 className="t-h2">Browse cards</h2>
+              <p className="t-small deck-count">
+                {loading && !cards.length ? 'Loading…' : total ? `${total.toLocaleString()} cards` : ''}
               </p>
-              <Button className="load-more__btn" onClick={loadMore} disabled={loading}>
-                Load more
-              </Button>
             </div>
-          ) : cards.length > 0 ? (
-            <p className="t-small muted">All {total.toLocaleString()} cards loaded</p>
+            <ViewToggle view={view} onChange={changeView} />
+          </div>
+          <Toolbar
+            search={search}
+            onSearch={setSearch}
+            filters={filters}
+            onFilters={setFilters}
+            facets={facets}
+            query={query}
+            total={total}
+          />
+
+          {error ? (
+            <div className="wrap grid-state">
+              <p>{error}</p>
+              <button type="button" className="btn btn--secondary" onClick={() => setReloadToken((n) => n + 1)}>
+                Retry
+              </button>
+            </div>
           ) : null}
+
+          {loadedOnce && !loading && !error && cards.length === 0 ? (
+            <div className="wrap grid-state">
+              <p>No cards match these filters. Try fewer filters or a different name.</p>
+            </div>
+          ) : null}
+
+          <div className="wrap grid cards-grid" data-view={view} ref={gridRef}>
+            {cards.map((c) => (
+              <CardItem key={c.id} card={c} view={view} onOpen={() => setSelected(c)} />
+            ))}
+          </div>
+
+          <div className="wrap load-more">
+            {hasMore ? (
+              <div className="load-more__inner">
+                <p className="t-small muted">
+                  Showing {cards.length.toLocaleString()} of {total.toLocaleString()}
+                </p>
+                <button type="button" className="btn btn--primary" onClick={loadMore} disabled={loading}>
+                  Load more
+                </button>
+              </div>
+            ) : cards.length > 0 ? (
+              <p className="t-small muted">All {total.toLocaleString()} cards loaded</p>
+            ) : null}
+          </div>
         </div>
       </main>
+
+      <BackToTop />
+      <CardModal card={selected} onClose={() => setSelected(null)} />
 
       <footer className="footer footer--dark ground-inverse" id="footer">
         <div className="wrap">
           <div className="grid">
             <div className="span-6">
               <a className="nav__logo" href="#top">
-                <span className="mark mark--initial" aria-hidden="true">Y</span>
-                Yu-Gi-Oh! Card Browser
+                <img className="nav__logo-img" src="/logo-yugioh.png" alt="Yu-Gi-Oh!" />
+                Card Browser
               </a>
               <p className="t-small muted footer__lede">
                 A fan-made browser for the Yu-Gi-Oh! Trading Card Game. Not affiliated with Konami.
@@ -321,13 +319,15 @@ export default function Page() {
               <h4>Browse</h4>
               <ul>
                 <li><a href="#deck">Cards</a></li>
-                <li><a href="/api/download?file=script" download>Download</a></li>
+                <li><a href="#download">Download images</a></li>
               </ul>
             </div>
             <div className="span-3">
               <h4>Data</h4>
               <ul>
                 <li><a href="https://ygoprodeck.com/" target="_blank" rel="noreferrer">YGOPRODeck</a></li>
+                <li><a href="/api/download" download>Dataset (JSON)</a></li>
+                <li><a href="/api/download?file=script" download>Downloader script</a></li>
               </ul>
             </div>
           </div>

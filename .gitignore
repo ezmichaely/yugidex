@@ -63,3 +63,5 @@
 !/Cards/Trap_Card/.gitkeep
 .next/
 tsconfig.tsbuildinfo
+.opencode/
+.image-cache/
