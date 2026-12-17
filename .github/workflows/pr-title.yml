@@ -1,7 +1,6 @@
 name: PR title
 
-# The PR title becomes the changelog line (release notes are built from PR titles).
-# This job checks the title and sets the labels that .github/release.yml groups by.
+# The PR title becomes the squash commit on main, so it must be a Conventional Commit.
 # It checks out nothing and runs no repository code.
 
 on:
@@ -10,21 +9,16 @@ on:
 
 permissions:
   contents: read
-  issues: write
-  pull-requests: write
 
 jobs:
   title:
-    name: changelog title and labels
-    if: github.actor != 'dependabot[bot]' && !startsWith(github.head_ref, 'release-please--')
+    name: conventional title
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check title and set labels
+      - name: Check title
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           set -euo pipefail
@@ -33,29 +27,3 @@ jobs:
             echo "::error::PR title must be a Conventional Commit written for users, e.g. 'fix(ui): keep the card image inside its tile'. Got: $TITLE"
             exit 1
           fi
-          type="${BASH_REMATCH[1]}"; scope="${BASH_REMATCH[3]}"; bang="${BASH_REMATCH[4]}"
-
-          add=(); remove=(enhancement bug security breaking skip-changelog)
-          case "$type" in
-            feat) add+=(enhancement) ;;
-            fix|perf|revert) add+=(bug) ;;
-            *) add+=(skip-changelog) ;;
-          esac
-          [[ "$scope" == "security" ]] && add+=(security)
-          [[ -n "$bang" ]] && add+=(breaking)
-
-          # Labels must exist before they can be added; create missing ones once.
-          for l in "${add[@]}"; do
-            gh label create "$l" --color "ededed" >/dev/null 2>&1 || true
-          done
-
-          current=" $(gh pr view "$PR" --json labels -q '.labels[].name' | tr '\n' ' ') "
-          args=()
-          for l in "${add[@]}"; do args+=(--add-label "$l"); done
-          for l in "${remove[@]}"; do
-            [[ " ${add[*]} " == *" $l "* ]] && continue
-            [[ "$current" == *" $l "* ]] && args+=(--remove-label "$l")
-          done
-          # Fork PRs get a read-only token: labelling is best-effort, the title check is not.
-          gh pr edit "$PR" "${args[@]}" || echo "::warning::Could not set labels (read-only token?)"
-          echo "Labels: ${add[*]}"

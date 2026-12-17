@@ -1,4 +1,5 @@
 import { HeroDeck } from '@/components/hero-deck';
+import { ZIP_BATCH } from '@/lib/card';
 
 // Card artwork in public/hero/ was downloaded once from YGOPRODeck (see README).
 const BACKDROP = [
@@ -28,7 +29,7 @@ export function Hero({ total, archetypes }: { total: number; archetypes: number 
           <dl className="hero-stats">
             <div><dt>Cards</dt><dd>{total ? total.toLocaleString() : '—'}</dd></div>
             <div><dt>Archetypes</dt><dd>{archetypes ? archetypes.toLocaleString() : '—'}</dd></div>
-            <div><dt>Per ZIP</dt><dd>200</dd></div>
+            <div><dt>Per ZIP</dt><dd>{ZIP_BATCH}</dd></div>
           </dl>
         </div>
         <HeroDeck />

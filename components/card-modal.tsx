@@ -54,7 +54,7 @@ function Details({ card, onClose }: { card: Card; onClose: () => void }) {
         {image ? <img src={image} alt={`${card.name} card`} /> : null}
         {images.length > 1 ? (
           <div className="card-modal__arts" role="group" aria-label="Alternate artworks">
-            {images.map((alt, i) => (
+            {images.map((_, i) => (
               <button type="button" key={i} aria-label={`Artwork ${i + 1}`} aria-pressed={i === art} onClick={() => setArt(i)}>
                 <img src={imageSrc(card, 'cropped', i) ?? undefined} alt="" loading="lazy" />
               </button>
