@@ -7,7 +7,9 @@
 
 ## Card browser
 
-A Next.js web UI for the whole Yu-Gi-Oh! database: search by name, filter by card type, and page through every card with its image, type, race, attribute, level and ATK/DEF.
+A Next.js web UI for the whole Yu-Gi-Oh! database: search by name, filter by type, attribute, race, level, archetype and ATK, sort, open full card details, and download card images one at a time or as ZIP batches of 200.
+
+Card images come from [YGOPRODeck](https://ygoprodeck.com/api-guide/). As their guide asks, each image is fetched once, rate limited, and cached locally in `.image-cache/`. The hero artwork in `public/hero/` was downloaded from the same source; card art is copyright of its owners.
 
 ## Card downloader
 
