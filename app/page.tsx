@@ -219,9 +219,9 @@ export default function Page() {
     <>
       <header className="nav" suppressHydrationWarning>
         <div className="wrap nav__bar">
-          <a className="nav__logo" href="#top" aria-label="Yu-Gi-Oh! Card Browser home">
+          <a className="nav__logo" href="#top" aria-label="Yugidex home">
             <img className="nav__logo-img" src="/logo-yugioh.png" alt="" />
-            <span className="nav__logo-long">Card Browser</span>
+            <span className="nav__logo-long">Yugidex</span>
           </a>
           <nav className="nav__links" aria-label="Primary">
             <div className="nav__item"><a className="nav__link" href="#deck">Cards</a></div>
@@ -309,7 +309,7 @@ export default function Page() {
             <div className="span-6">
               <a className="nav__logo" href="#top">
                 <img className="nav__logo-img" src="/logo-yugioh.png" alt="Yu-Gi-Oh!" />
-                Card Browser
+                Yugidex
               </a>
               <p className="t-small muted footer__lede">
                 A fan-made browser for the Yu-Gi-Oh! Trading Card Game. Not affiliated with Konami.
@@ -332,7 +332,7 @@ export default function Page() {
             </div>
           </div>
           <div className="footer__legal">
-            <span>© {new Date().getFullYear()} Yu-Gi-Oh! Card Browser. Card data and images belong to their owners.</span>
+            <span>© {new Date().getFullYear()} Yugidex. Card data and images belong to their owners.</span>
           </div>
         </div>
       </footer>

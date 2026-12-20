@@ -10,7 +10,7 @@ import '../public/taste/ui/base.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Yu-Gi-Oh Card Browser',
+  title: 'Yugidex',
 };
 
 export const viewport: Viewport = {
