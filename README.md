@@ -1,5 +1,5 @@
 <h1 align="center">
-  $${\color{#EFB52E}𝐘𝐔𝐆𝐈𝐎𝐇 \space 𝐂𝐀𝐑𝐃 \space 𝐃𝐎𝐖𝐍𝐋𝐎𝐀𝐃𝐄𝐑}$$
+  𝐘𝐔𝐆𝐈𝐃𝐄𝐗
 </h1>
 <p align="center">
   Download every Yu-Gi-Oh! card, or browse them all in a local web UI.
